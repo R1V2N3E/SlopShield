@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slop Shield</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <canvas id="particleCanvas"></canvas>
+
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="shield-icon">
+        <svg viewBox="0 0 60 60" class="shield-svg">
+          <defs>
+            <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#00f0ff;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#8b5cf6;stop-opacity:1" />
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <path d="M30 5 L50 15 L50 30 C50 42 42 52 30 55 C18 52 10 42 10 30 L10 15 Z"
+                fill="none" stroke="url(#shieldGrad)" stroke-width="2.5" filter="url(#glow)"/>
+          <path d="M30 18 L24 28 L30 26 L36 28 Z" fill="url(#shieldGrad)" opacity="0.8"/>
+          <circle cx="30" cy="35" r="3" fill="url(#shieldGrad)" opacity="0.6"/>
+        </svg>
+      </div>
+      <div class="title-group">
+        <h1>SLOP SHIELD</h1>
+        <p class="subtitle" id="pageType">Analyzing...</p>
+      </div>
+      <div class="status-dot" id="statusDot"></div>
+    </div>
+
+    <!-- Scan line animation -->
+    <div class="scan-line" id="scanLine"></div>
+
+    <!-- Score Ring -->
+    <div class="score-section" id="scoreSection">
+      <div class="score-ring-container">
+        <svg viewBox="0 0 200 200" class="score-ring">
+          <defs>
+            <linearGradient id="scoreGradGreen" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#00ff88" />
+              <stop offset="100%" style="stop-color:#00f0ff" />
+            </linearGradient>
+            <linearGradient id="scoreGradYellow" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#ffaa00" />
+              <stop offset="100%" style="stop-color:#ff6600" />
+            </linearGradient>
+            <linearGradient id="scoreGradRed" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#ff4444" />
+              <stop offset="100%" style="stop-color:#ff0066" />
+            </linearGradient>
+            <filter id="ringGlow">
+              <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <!-- Background track -->
+          <circle cx="100" cy="100" r="85" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="8"/>
+          <!-- Tick marks -->
+          <g id="tickMarks" opacity="0.3"></g>
+          <!-- Score arc -->
+          <circle cx="100" cy="100" r="85" fill="none"
+                  stroke="url(#scoreGradGreen)" stroke-width="8"
+                  stroke-dasharray="534" stroke-dashoffset="534"
+                  stroke-linecap="round"
+                  transform="rotate(-90 100 100)"
+                  filter="url(#ringGlow)"
+                  id="scoreArc"/>
+          <!-- Animated pulse ring -->
+          <circle cx="100" cy="100" r="85" fill="none"
+                  stroke="rgba(0,240,255,0.15)" stroke-width="16"
+                  stroke-dasharray="534" stroke-dashoffset="534"
+                  stroke-linecap="round"
+                  transform="rotate(-90 100 100)"
+                  id="pulseArc"
+                  class="pulse-ring"/>
+        </svg>
+        <div class="score-center">
+          <div class="score-number" id="scoreNumber">--</div>
+          <div class="score-label">SLOP SCORE</div>
+          <div class="score-verdict" id="scoreVerdict">SCANNING</div>
+        </div>
+      </div>
+      <!-- Floating orbs around ring -->
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Info Density Formula -->
+    <div class="formula-bar" id="formulaBar">
+      <div class="formula-label">INFORMATION DENSITY</div>
+      <div class="formula">
+        <span class="formula-part">D</span>
+        <span class="formula-eq">=</span>
+        <span class="formula-frac">
+          <span class="formula-num" id="claimsCount">0</span>
+          <span class="formula-line"></span>
+          <span class="formula-den" id="textLength">0</span>
+        </span>
+        <span class="formula-eq">=</span>
+        <span class="formula-result" id="densityResult">0.00</span>
+      </div>
+      <div class="formula-desc">verifiable claims / text length</div>
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="categories" id="categories">
+      <div class="category-header">
+        <span class="cat-title">DETECTION BREAKDOWN</span>
+        <span class="cat-toggle" id="catToggle">&#9660;</span>
+      </div>
+      <div class="category-list" id="categoryList">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Key Findings -->
+    <div class="findings" id="findings">
+      <div class="findings-header">KEY FINDINGS</div>
+      <div class="findings-list" id="findingsList">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="actions">
+      <button class="btn btn-scan" id="btnScan">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2 L12 12 L18 18"/>
+        </svg>
+        RE-ANALYZE
+      </button>
+      <button class="btn btn-overlay" id="btnOverlay">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <path d="M3 9h18M9 3v18"/>
+        </svg>
+        OVERLAY
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div class="model-info">
+        <span class="model-dot"></span>
+        <span id="modelName">Qwen 7B via Ollama</span>
+      </div>
+      <div class="privacy-badge">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/>
+        </svg>
+        100% LOCAL
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
